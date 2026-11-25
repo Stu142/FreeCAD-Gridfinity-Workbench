@@ -91,7 +91,8 @@ class FullBin(FoundationGridfinity):
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=height_units_default,
-            default_wall_thickness=const.WALL_THICKNESS,
+            default_x_wall_thickness=const.X_WALL_THICKNESS,
+            default_y_wall_thickness=const.Y_WALL_THICKNESS,
         )
         feat.blank_bin_recessed_top_properties(obj)
         feat.stacking_lip_properties(obj, stacking_lip_default=stacking_lip_default)
@@ -112,10 +113,10 @@ class FullBin(FoundationGridfinity):
         )
 
         bin_inside_shape = utils.create_rounded_rectangle(
-            obj.xTotalWidth - obj.WallThickness * 2,
-            obj.yTotalWidth - obj.WallThickness * 2,
+            obj.xTotalWidth - obj.XWallThickness * 2,
+            obj.yTotalWidth - obj.YWallThickness * 2,
             0,
-            obj.BinOuterRadius - obj.WallThickness,
+            obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
         )
         bin_inside_shape.translate(
             fc.Vector(obj.xTotalWidth / 2 + obj.Clearance, obj.yTotalWidth / 2 + obj.Clearance),
@@ -154,7 +155,8 @@ class BinBase(FullBin):
         )
         obj.setEditorMode("StackingLip", 2)
         obj.setEditorMode("RecessedTopDepth", 2)
-        obj.setEditorMode("WallThickness", 2)
+        obj.setEditorMode("XWallThickness", 2)
+        obj.setEditorMode("YWallThickness", 2)
 
 
 class StorageBin(FoundationGridfinity):
@@ -178,7 +180,8 @@ class StorageBin(FoundationGridfinity):
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=const.HEIGHT_UNITS,
-            default_wall_thickness=const.WALL_THICKNESS,
+            default_x_wall_thickness=const.X_WALL_THICKNESS,
+            default_y_wall_thickness=const.Y_WALL_THICKNESS,
         )
         feat.stacking_lip_properties(obj, stacking_lip_default=const.STACKING_LIP)
         feat.bin_bottom_holes_properties(obj, magnet_holes_default=const.MAGNET_HOLES)
@@ -203,10 +206,10 @@ class StorageBin(FoundationGridfinity):
         )
 
         bin_inside_shape = utils.create_rounded_rectangle(
-            obj.xTotalWidth - obj.WallThickness * 2,
-            obj.yTotalWidth - obj.WallThickness * 2,
+            obj.xTotalWidth - obj.XWallThickness * 2,
+            obj.yTotalWidth - obj.YWallThickness * 2,
             0,
-            max(obj.BinOuterRadius - obj.WallThickness, 0.5 * unitmm),
+            max(obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), 0.5 * unitmm),# ? 
         )
         bin_inside_shape.translate(
             fc.Vector(obj.xTotalWidth / 2 + obj.Clearance, obj.yTotalWidth / 2 + obj.Clearance),
@@ -261,10 +264,12 @@ class EcoBin(FoundationGridfinity):
         super().__init__(obj)
 
         grid_initial_layout.rectangle_layout_properties(obj, baseplate_default=False)
+        # ?
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=const.HEIGHT_UNITS,
-            default_wall_thickness=const.ECO_WALL_THICKNESS,
+            default_x_wall_thickness=const.ECO_WALL_THICKNESS,
+            default_y_wall_thickness=const.ECO_WALL_THICKNESS,
         )
         feat.stacking_lip_properties(obj, stacking_lip_default=const.STACKING_LIP)
         feat.bin_bottom_holes_properties(obj, magnet_holes_default=False)
@@ -289,10 +294,10 @@ class EcoBin(FoundationGridfinity):
         )
 
         bin_inside_shape = utils.create_rounded_rectangle(
-            obj.xTotalWidth - obj.WallThickness * 2,
-            obj.yTotalWidth - obj.WallThickness * 2,
+            obj.xTotalWidth - obj.XWallThickness * 2,
+            obj.yTotalWidth - obj.YWallThickness * 2,
             0,
-            obj.BinOuterRadius - obj.WallThickness,
+            obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
         )
         bin_inside_shape.translate(
             fc.Vector(obj.xTotalWidth / 2 + obj.Clearance, obj.yTotalWidth / 2 + obj.Clearance, 0),
@@ -454,7 +459,8 @@ class CustomBlankBin(FoundationGridfinity):
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=const.HEIGHT_UNITS,
-            default_wall_thickness=const.WALL_THICKNESS,
+            default_x_wall_thickness=const.X_WALL_THICKNESS,
+            default_y_wall_thickness=const.Y_WALL_THICKNESS,
         )
         feat.blank_bin_recessed_top_properties(obj)
         feat.stacking_lip_properties(obj, stacking_lip_default=const.STACKING_LIP)
@@ -491,14 +497,14 @@ class CustomBlankBin(FoundationGridfinity):
             recessed_outside_trim = custom_shape_trim(
                 obj,
                 layout,
-                obj.Clearance.Value + obj.WallThickness.Value,
-                obj.Clearance.Value + obj.WallThickness.Value,
+                obj.Clearance.Value + obj.XWallThickness.Value,
+                obj.Clearance.Value + obj.YWallThickness.Value,
             )
             recessed_solid = recessed_solid.cut(recessed_outside_trim)
             recessed_solid = recessed_solid.removeSplitter()
             recessed_solid = vertical_edge_fillet(
                 recessed_solid,
-                obj.BinOuterRadius - obj.WallThickness,
+                obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
             )
             fuse_total = fuse_total.cut(recessed_solid)
         if obj.ScrewHoles or obj.MagnetHoles:
@@ -531,7 +537,8 @@ class CustomBinBase(FoundationGridfinity):
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=1,
-            default_wall_thickness=const.WALL_THICKNESS,
+            default_x_wall_thickness=const.X_WALL_THICKNESS,
+            default_y_wall_thickness=const.Y_WALL_THICKNESS,
         )
         feat.blank_bin_recessed_top_properties(obj)
         feat.stacking_lip_properties(obj, stacking_lip_default=False)
@@ -567,14 +574,14 @@ class CustomBinBase(FoundationGridfinity):
             recessed_outside_trim = custom_shape_trim(
                 obj,
                 layout,
-                obj.Clearance.Value + obj.WallThickness.Value,
-                obj.Clearance.Value + obj.WallThickness.Value,
+                obj.Clearance.Value + obj.XWallThickness.Value,
+                obj.Clearance.Value + obj.YWallThickness.Value,
             )
             recessed_solid = recessed_solid.cut(recessed_outside_trim)
             recessed_solid = recessed_solid.removeSplitter()
             recessed_solid = vertical_edge_fillet(
                 recessed_solid,
-                obj.BinOuterRadius - obj.WallThickness,
+                obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
             )
             fuse_total = fuse_total.cut(recessed_solid)
         if obj.ScrewHoles or obj.MagnetHoles:
@@ -607,7 +614,8 @@ class CustomEcoBin(FoundationGridfinity):
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=const.HEIGHT_UNITS,
-            default_wall_thickness=const.WALL_THICKNESS,
+            default_x_wall_thickness=const.X_WALL_THICKNESS,
+            default_y_wall_thickness=const.Y_WALL_THICKNESS,
         )
         feat.stacking_lip_properties(obj, stacking_lip_default=const.STACKING_LIP)
         feat.bin_bottom_holes_properties(obj, magnet_holes_default=False)
@@ -650,14 +658,14 @@ class CustomEcoBin(FoundationGridfinity):
         compartment_trim = custom_shape_trim(
             obj,
             layout,
-            obj.Clearance + obj.WallThickness,
-            obj.Clearance + obj.WallThickness,
+            obj.Clearance + obj.XWallThickness,
+            obj.Clearance + obj.YWallThickness,
         )
         compartments_solid = compartments_solid.cut(compartment_trim)
         compartments_solid = compartments_solid.removeSplitter()
         compartments_solid = vertical_edge_fillet(
             compartments_solid,
-            obj.BinOuterRadius - obj.WallThickness,
+            obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
         )
         inside_wall_solid_full_height = custom_shape_solid(
             obj,
@@ -668,7 +676,7 @@ class CustomEcoBin(FoundationGridfinity):
         inside_wall_solid_full_height = inside_wall_solid_full_height.removeSplitter()
         inside_wall_solid_full_height = vertical_edge_fillet(
             inside_wall_solid_full_height,
-            obj.BinOuterRadius - obj.WallThickness,
+            obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
         )
         # First cut eco compartments to create the interior spaces
         compartments = feat.make_eco_compartments(obj, layout, compartments_solid)
@@ -718,7 +726,8 @@ class CustomStorageBin(FoundationGridfinity):
         feat.bin_solid_mid_section_properties(
             obj,
             default_height_units=const.HEIGHT_UNITS,
-            default_wall_thickness=const.WALL_THICKNESS,
+            default_x_wall_thickness=const.X_WALL_THICKNESS,
+            default_y_wall_thickness=const.Y_WALL_THICKNESS,
         )
         feat.stacking_lip_properties(obj, stacking_lip_default=const.STACKING_LIP)
         feat.bin_bottom_holes_properties(obj, magnet_holes_default=const.MAGNET_HOLES)
@@ -764,15 +773,15 @@ class CustomStorageBin(FoundationGridfinity):
         compartment_trim = custom_shape_trim(
             obj,
             layout,
-            obj.Clearance + obj.WallThickness,
-            obj.Clearance + obj.WallThickness,
+            obj.Clearance + obj.XWallThickness,
+            obj.Clearance + obj.YWallThickness,
         )
         compartments_solid = compartments_solid.cut(compartment_trim)
         compartments_solid = compartments_solid.removeSplitter()
         compartments_solid = vertical_edge_fillet_with_concave_edges(
             compartments_solid,
-            obj.BinOuterRadius - obj.WallThickness,
-            obj.BinOuterRadius + obj.WallThickness,
+            obj.BinOuterRadius - obj.XWallThickness,
+            obj.BinOuterRadius + obj.YWallThickness,
         )
         compartments = feat.make_compartments(obj, compartments_solid)
 
