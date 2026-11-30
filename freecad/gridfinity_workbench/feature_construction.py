@@ -97,10 +97,10 @@ def make_label_shelf(obj: fc.DocumentObject, bintype: Literal["eco", "standard"]
     xdiv = obj.xDividers + 1
     ydiv = obj.yDividers + 1
     xcompwidth = (
-        obj.xTotalWidth - obj.WallThickness * 2 - obj.DividerThickness * obj.xDividers
+        obj.xTotalWidth - obj.XWallThickness * 2 - obj.DividerThickness * obj.xDividers
     ) / xdiv
     ycompwidth = (
-        obj.yTotalWidth - obj.WallThickness * 2 - obj.DividerThickness * obj.yDividers
+        obj.yTotalWidth - obj.YWallThickness * 2 - obj.DividerThickness * obj.yDividers
     ) / ydiv
 
     shelf_placement = (
@@ -115,7 +115,7 @@ def make_label_shelf(obj: fc.DocumentObject, bintype: Literal["eco", "standard"]
     length = obj.LabelShelfLength
     if shelf_placement == "Full Width":
         ydiv = 1
-        length = obj.yTotalWidth - obj.WallThickness * 2
+        length = obj.yTotalWidth - obj.YWallThickness * 2
 
     width = calc_stacking_lip_offset(obj) + obj.LabelShelfWidth
     assert width >= 0
@@ -150,15 +150,15 @@ def make_label_shelf(obj: fc.DocumentObject, bintype: Literal["eco", "standard"]
     funcfuse = label_shelf_module.outside_fillet(
         funcfuse,
         offset=0,
-        radius=obj.BinOuterRadius - obj.WallThickness,
+        radius=obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?# ?
         height=height,
-        y_width=obj.Clearance + obj.yTotalWidth - obj.WallThickness,
+        y_width=obj.Clearance + obj.yTotalWidth - obj.YWallThickness,
     )
 
     funcfuse.translate(
         fc.Vector(
-            obj.Clearance + obj.WallThickness - obj.xLocationOffset,
-            obj.Clearance + obj.WallThickness - obj.yLocationOffset,
+            obj.Clearance + obj.XWallThickness - obj.xLocationOffset,
+            obj.Clearance + obj.YWallThickness - obj.yLocationOffset,
             -obj.LabelShelfStackingOffset if obj.StackingLip else 0,
         ),
     )
@@ -211,7 +211,7 @@ def make_scoop(
     scooprad2 = obj.ScoopRadius + unitmm
     scooprad3 = obj.ScoopRadius + unitmm
 
-    xcomp_w = (obj.xTotalWidth - obj.WallThickness * 2 - obj.xDividers * obj.DividerThickness) / (
+    xcomp_w = (obj.xTotalWidth - obj.XWallThickness * 2 - obj.xDividers * obj.DividerThickness) / (
         obj.xDividers + 1
     )
 
@@ -230,17 +230,17 @@ def make_scoop(
         raise RuntimeError("Scoop could not be made due to bin selected parameters")
 
     v1 = fc.Vector(
-        obj.xTotalWidth + obj.Clearance - obj.WallThickness,
+        obj.xTotalWidth + obj.Clearance - obj.XWallThickness,
         0,
         -usable_height + scooprad,
     )
     v2 = fc.Vector(
-        obj.xTotalWidth + obj.Clearance - obj.WallThickness,
+        obj.xTotalWidth + obj.Clearance - obj.XWallThickness,
         0,
         -usable_height,  # type: ignore[arg-type]
     )
     v3 = fc.Vector(
-        obj.xTotalWidth + obj.Clearance - obj.WallThickness - scooprad,
+        obj.xTotalWidth + obj.Clearance - obj.XWallThickness - scooprad,
         0,
         -usable_height,  # type: ignore[arg-type]
     )
@@ -251,7 +251,7 @@ def make_scoop(
     vc1 = fc.Vector(
         obj.xTotalWidth
         + obj.Clearance
-        - obj.WallThickness
+        - obj.XWallThickness
         - scooprad
         + scooprad * math.sin(math.pi / 4),
         0,
@@ -267,29 +267,29 @@ def make_scoop(
     face = Part.Face(wire)
 
     xdiv = obj.xDividers + 1
-    compwidth = (obj.xTotalWidth - obj.WallThickness * 2 - obj.DividerThickness * obj.xDividers) / (
+    compwidth = (obj.xTotalWidth - obj.XWallThickness * 2 - obj.DividerThickness * obj.xDividers) / (
         xdiv
     )
 
-    scoop = face.extrude(fc.Vector(0, obj.yTotalWidth - obj.WallThickness * 2))
+    scoop = face.extrude(fc.Vector(0, obj.yTotalWidth - obj.YWallThickness * 2))
 
     stacking_lip_offset = calc_stacking_lip_offset(obj)
 
     vec_list = []
     for x in range(xdiv):
         xtranslate = stacking_lip_offset.Value if x == 0 else x * (compwidth + obj.DividerThickness)
-        vec_list.append(fc.Vector(-xtranslate, obj.Clearance + obj.WallThickness))
+        vec_list.append(fc.Vector(-xtranslate, obj.Clearance + obj.XWallThickness))
 
     funcfuse = utils.copy_and_translate(scoop, vec_list)
 
     if obj.StackingLip and stacking_lip_offset.Value > 0:  # Scoop is offset from the wall
         scoopbox = Part.makeBox(
             stacking_lip_offset.Value,
-            obj.yTotalWidth - obj.WallThickness * 2,
+            obj.yTotalWidth - obj.YWallThickness * 2,
             usable_height,  # type: ignore[arg-type]
             fc.Vector(
-                obj.xTotalWidth + obj.Clearance - obj.WallThickness,
-                obj.Clearance + obj.WallThickness,
+                obj.xTotalWidth + obj.Clearance - obj.XWallThickness,
+                obj.Clearance + obj.XWallThickness,
             ),
             fc.Vector(0, 0, -1),
         )
@@ -348,32 +348,32 @@ def _corner_fillets(
     bottom_right_fillet = make_fillet(
         rotation=90,
         translation=fc.Vector(
-            obj.Clearance + obj.WallThickness + xcomp_width,
-            obj.Clearance + obj.WallThickness,
+            obj.Clearance + obj.XWallThickness + xcomp_width,
+            obj.Clearance + obj.YWallThickness,
             -obj.LabelShelfStackingOffset if obj.StackingLip else 0,
         ),
     )
     top_right_fillet = make_fillet(
         rotation=180,
         translation=fc.Vector(
-            obj.Clearance + obj.WallThickness + xcomp_width,
-            obj.Clearance + obj.WallThickness + ycomp_width,
+            obj.Clearance + obj.XWallThickness + xcomp_width,
+            obj.Clearance + obj.YWallThickness + ycomp_width,
             -obj.LabelShelfStackingOffset if obj.StackingLip else 0,
         ),
     )
     top_left_fillet = make_fillet(
         rotation=270,
         translation=fc.Vector(
-            obj.Clearance + obj.WallThickness,
-            obj.Clearance + obj.WallThickness + ycomp_width,
+            obj.Clearance + obj.XWallThickness,
+            obj.Clearance + obj.YWallThickness + ycomp_width,
             -obj.LabelShelfStackingOffset if obj.StackingLip else 0,
         ),
     )
     bottom_left_fillet = make_fillet(
         rotation=0,
         translation=fc.Vector(
-            obj.Clearance + obj.WallThickness,
-            obj.Clearance + obj.WallThickness,
+            obj.Clearance + obj.XWallThickness,
+            obj.Clearance + obj.YWallThickness,
             -obj.LabelShelfStackingOffset if obj.StackingLip else 0,
         ),
     )
@@ -419,15 +419,15 @@ def _make_compartments_with_deviders(
 
     stackingoffset = -obj.LabelShelfStackingOffset if obj.StackingLip else zeromm
 
-    xcomp_w = (obj.xTotalWidth - obj.WallThickness * 2 - obj.xDividers * obj.DividerThickness) / (
+    xcomp_w = (obj.xTotalWidth - obj.XWallThickness * 2 - obj.xDividers * obj.DividerThickness) / (
         obj.xDividers + 1
     )
-    ycomp_w = (obj.yTotalWidth - obj.WallThickness * 2 - obj.yDividers * obj.DividerThickness) / (
+    ycomp_w = (obj.yTotalWidth - obj.YWallThickness * 2 - obj.yDividers * obj.DividerThickness) / (
         obj.yDividers + 1
     )
 
-    xtranslate = xcomp_w + obj.WallThickness - obj.DividerThickness
-    ytranslate = ycomp_w + obj.WallThickness
+    xtranslate = xcomp_w + obj.XWallThickness - obj.DividerThickness
+    ytranslate = ycomp_w + obj.YWallThickness
 
     # dividers in x direction
     xdiv: Part.Shape | None = None
@@ -590,8 +590,8 @@ def _eco_bin_deviders(obj: fc.DocumentObject, xcomp_w: float, ycomp_w: float) ->
     xdivheight = obj.xDividerHeight if obj.xDividerHeight != 0 else obj.TotalHeight
     ydivheight = obj.yDividerHeight if obj.yDividerHeight != 0 else obj.TotalHeight
 
-    xtranslate = xcomp_w + obj.WallThickness - obj.DividerThickness
-    ytranslate = ycomp_w + obj.WallThickness
+    xtranslate = xcomp_w + obj.XWallThickness - obj.DividerThickness
+    ytranslate = ycomp_w + obj.YWallThickness
 
     assembly: Part.Shape | None = None
 
@@ -839,11 +839,11 @@ def make_eco_compartments(
         obj.yTotalWidth / 2 + obj.Clearance,
     )
     outer_trim1 = utils.rounded_rectangle_extrude(
-        obj.xTotalWidth - obj.WallThickness * 2,
-        obj.yTotalWidth - obj.WallThickness * 2,
+        obj.xTotalWidth - obj.XWallThickness * 2,
+        obj.yTotalWidth - obj.YWallThickness * 2,
         -obj.TotalHeight,
         obj.TotalHeight,
-        obj.BinOuterRadius - obj.WallThickness,
+        obj.BinOuterRadius - min(obj.XWallThickness, obj.YWallThickness), # ?
     ).translate(trim_tanslation)
 
     outer_trim2 = utils.rounded_rectangle_extrude(
@@ -858,10 +858,10 @@ def make_eco_compartments(
 
     func_fuse = func_fuse.cut(outer_trim2)
 
-    xcomp_w = (obj.xTotalWidth - obj.WallThickness * 2 - obj.xDividers * obj.DividerThickness) / (
+    xcomp_w = (obj.xTotalWidth - obj.XWallThickness * 2 - obj.xDividers * obj.DividerThickness) / (
         obj.xDividers + 1
     )
-    ycomp_w = (obj.yTotalWidth - obj.WallThickness * 2 - obj.yDividers * obj.DividerThickness) / (
+    ycomp_w = (obj.yTotalWidth - obj.YWallThickness * 2 - obj.yDividers * obj.DividerThickness) / (
         obj.yDividers + 1
     )
     if obj.xDividers > 0 or obj.yDividers > 0:
@@ -1163,7 +1163,7 @@ def calc_stacking_lip_offset(obj: fc.DocumentObject) -> fc.Units.Quantity:
             obj.StackingLipTopLedge
             + obj.StackingLipTopChamfer
             + (obj.StackingLipBottomChamfer if not obj.StackingLipThinStyle else zeromm)
-            - obj.WallThickness
+            - min(obj.XWallThickness, obj.YWallThickness) # ?
         )
         if obj.StackingLip
         else zeromm
@@ -1180,7 +1180,7 @@ def _stacking_lip_profile(obj: fc.DocumentObject) -> Part.Wire:
     x2 = x1 + obj.StackingLipTopLedge
     x3 = x2 + obj.StackingLipTopChamfer
     x4 = x3 + obj.StackingLipBottomChamfer
-    x5 = obj.Clearance + obj.WallThickness
+    x5 = obj.Clearance + min(obj.XWallThickness, obj.YWallThickness) # ?
     y = obj.yGridSize / 2
     z1 = obj.StackingLipBottomChamfer + obj.StackingLipVerticalSection + obj.StackingLipTopChamfer
     z2 = obj.StackingLipBottomChamfer + obj.StackingLipVerticalSection
@@ -1191,7 +1191,7 @@ def _stacking_lip_profile(obj: fc.DocumentObject) -> Part.Wire:
         - obj.StackingLipTopLedge
         - obj.StackingLipTopChamfer
         - obj.StackingLipBottomChamfer
-        + obj.WallThickness
+        + min(obj.XWallThickness, obj.YWallThickness) # ?
     )
     st = [
         fc.Vector(x1, y, 0),
@@ -1299,14 +1299,16 @@ def make_stacking_lip(obj: fc.DocumentObject, bin_outside_shape: Part.Wire) -> P
 def bin_solid_mid_section_properties(
     obj: fc.DocumentObject,
     default_height_units: int,
-    default_wall_thickness: float,
+    default_x_wall_thickness: float,
+    default_y_wall_thickness: float,
 ) -> None:
     """Create bin solid mid section and add properties.
 
     Args:
         obj (FreeCAD.DocumentObject): Document object
         default_height_units (int): height units of the bin at generation
-        default_wall_thickness (int): Wall thickness of the bin at generation
+        default_x_wall_thickness (int): Wall thickness of the bin at generation on the x-axis
+        default_y_wall_thickness (int): Wall thickness of the bin at generation on the y-axis
 
     """
     ## Gridfinity Standard Parameters
@@ -1334,10 +1336,17 @@ def bin_solid_mid_section_properties(
 
     obj.addProperty(
         "App::PropertyLength",
-        "WallThickness",
+        "XWallThickness",
         "GridfinityNonStandard",
         "for stacking lip",
-    ).WallThickness = default_wall_thickness
+    ).XWallThickness = default_x_wall_thickness
+
+    obj.addProperty(
+        "App::PropertyLength",
+        "YWallThickness",
+        "GridfinityNonStandard",
+        "for stacking lip",
+    ).YWallThickness = default_y_wall_thickness
 
     ## Reference Parameters
     obj.addProperty(

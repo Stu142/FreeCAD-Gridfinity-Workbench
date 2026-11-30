@@ -26,7 +26,8 @@ HOLE_SHAPES = ["Round", "Crush ribs", "Hex"]
 # General Bin Parameters
 HEIGHT_UNITS = 6
 HEIGHT_UNIT_VALUE = 7
-WALL_THICKNESS = 1
+X_WALL_THICKNESS = 1
+Y_WALL_THICKNESS = 1
 
 MAGNET_HOLES = True
 SCREW_HOLES = False
